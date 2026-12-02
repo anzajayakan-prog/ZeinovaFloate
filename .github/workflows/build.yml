@@ -13,8 +13,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
       - name: Extract Project
         run: unzip -o ZeinovaFloat.zip -d .
@@ -25,15 +24,19 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Accept Android SDK Licenses
+      - name: Accept SDK Licenses
+        shell: bash
         run: |
-          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
-          yes | sdkmanager --licenses
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          set +o pipefail
+          yes | "$SDKMANAGER" --licenses
+          set -o pipefail
 
-      - name: Install Android SDK
+      - name: Install SDK Packages
         run: |
-          sdkmanager "platforms;android-34"
-          sdkmanager "build-tools;34.0.0"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-34" \
+            "build-tools;34.0.0"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -41,7 +44,7 @@ jobs:
           gradle-version: '8.7'
 
       - name: Build APK
-        run: gradle -p ZeinovaFloat assembleDebug
+        run: gradle -p ZeinovaFloat assembleDebug --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
